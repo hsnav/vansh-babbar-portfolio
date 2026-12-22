@@ -127,9 +127,9 @@ html.js body.loaded .hero-card{opacity:1;transform:none}
   background:radial-gradient(560px 420px at 78% 88%,color-mix(in srgb,var(--accent) 30%,transparent),transparent 70%),
              radial-gradient(480px 360px at 12% 8%,rgba(45,212,191,.12),transparent 70%)}
 .hero-card img.portrait{position:relative;grid-column:2;grid-row:1;justify-self:center;align-self:end;
-  height:min(540px,58vh);width:auto;max-width:100%;object-fit:contain;
-  filter:drop-shadow(0 30px 60px rgba(0,0,0,.55));
-  -webkit-mask-image:linear-gradient(180deg,#000 78%,transparent 99%);mask-image:linear-gradient(180deg,#000 78%,transparent 99%)}
+  height:min(560px,60vh);width:auto;max-width:100%;object-fit:contain;
+  filter:brightness(1.06) saturate(1.08) drop-shadow(0 30px 60px rgba(0,0,0,.55));
+  -webkit-mask-image:linear-gradient(180deg,#000 86%,transparent 99.5%);mask-image:linear-gradient(180deg,#000 86%,transparent 99.5%)}
 .hero-card .edge{position:absolute;background:var(--accent);opacity:.85;transition:background .3s}
 .hero-card .edge.top{top:0;left:64px;width:120px;height:3px;border-radius:0 0 4px 4px}
 .hero-card .edge.left{left:0;top:120px;width:3px;height:120px;border-radius:0 4px 4px 0}
@@ -571,10 +571,10 @@ html.lenis,html.lenis body{height:auto}
 @keyframes glowBreath{0%,100%{opacity:calc(var(--glow)*.82)}50%{opacity:var(--glow)}}
 .portrait-wrap{position:relative;grid-column:2;grid-row:1;justify-self:center;align-self:end}
 .portrait-wrap img.portrait{grid-column:auto;grid-row:auto}
-#halftone-canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .6s;pointer-events:none}
-.portrait-wrap.canvas-on img.portrait{opacity:0}
+#halftone-canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;mix-blend-mode:screen;transition:opacity .6s;pointer-events:none}
+.portrait-wrap.canvas-on img.portrait{opacity:1} /* pass 82: PNG base always visible, canvas = cursor glow only */
 .portrait-wrap.canvas-on #halftone-canvas{opacity:1}
-@media (max-width:640px){.portrait-wrap{grid-column:1;grid-row:2}.portrait-wrap img.portrait{height:300px}}
+@media (max-width:640px){.portrait-wrap{grid-column:1;grid-row:2}.portrait-wrap img.portrait{height:360px}}
 /* filter chips */
 .filter-row{display:flex;gap:9px;flex-wrap:wrap;margin:-18px 0 34px}
 .chip{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--gray);
@@ -721,63 +721,6 @@ section .sec-glow{position:absolute;pointer-events:none;width:min(820px,90vw);he
 .mobile-menu a:last-child{border-bottom:none}
 .mobile-menu a span{font-family:var(--mono);font-size:11px;color:var(--accent);letter-spacing:.16em}
 
-/* ===== ASYM HERO (passes 74+, reversible: see hero-backup.html) ===== */
-.hero-asym{padding:clamp(124px,15vh,164px) 0 0;text-align:left;overflow:clip}
-.hero-asym::before{-webkit-mask-image:radial-gradient(760px 520px at 30% 34%,#000 0%,transparent 72%);
-  mask-image:radial-gradient(760px 520px at 30% 34%,#000 0%,transparent 72%)}
-.hero-asym .glow{left:60%;top:-260px;width:min(900px,92vw)}
-.hero-grid{max-width:1320px;margin:0 auto;padding:0 clamp(20px,4vw,56px);
-  display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);
-  gap:clamp(36px,5vw,84px);align-items:center}
-.hero-copy{position:relative;z-index:3;padding-bottom:8px}
-.hero-asym .eyebrow{justify-content:flex-start}
-.hero-asym h1{font-size:clamp(54px,6.6vw,102px);max-width:none;margin:24px 0 0;text-align:left}
-.hero-asym .lede{margin:26px 0 0;text-align:left;max-width:44ch}
-.hero-asym .cta-row{margin-top:36px;flex-direction:row;align-items:center;gap:22px;flex-wrap:wrap}
-.hero-asym .status-strip{justify-content:flex-start;margin-top:26px}
-.hero-sub{margin-top:36px;padding-top:28px;border-top:1px solid var(--line);max-width:520px}
-.hero-sub .big{color:var(--ink);font-size:clamp(26px,2.6vw,36px);font-weight:600;letter-spacing:-.03em;line-height:1.18;padding-bottom:.08em}
-.hero-sub .big em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--accent)}
-.hero-sub p:last-child{color:var(--gray);margin-top:12px;font-size:16.5px;max-width:46ch}
-.hero-copy .stat-chip{margin-top:28px;display:inline-flex}
-.hero-asym .hero-card{margin:0;width:100%;min-height:clamp(620px,84vh,820px);
-  display:block;padding:0;border-radius:44px 44px 44px 120px}
-.hero-asym .portrait-wrap{position:absolute;inset:0;display:grid;place-items:end center;padding-right:72px}
-.hero-asym img.portrait{height:min(730px,77vh);width:auto;max-width:92%;object-fit:contain;
-  filter:brightness(1.06) saturate(1.08) drop-shadow(0 34px 64px rgba(0,0,0,.6));
-  -webkit-mask-image:linear-gradient(180deg,#000 86%,transparent 99.5%);
-  mask-image:linear-gradient(180deg,#000 86%,transparent 99.5%)}
-.portrait-wrap.canvas-on img.portrait{opacity:1}
-#halftone-canvas{mix-blend-mode:screen}
-.hero-asym .scrub{right:26px;height:min(480px,64%)}
-.hero-asym .scrub-hud{position:absolute;left:28px;bottom:28px;text-align:left;min-width:216px}
-.hero-asym .corner.bl{bottom:34px;right:30px;left:auto;white-space:nowrap;text-align:right}
-.pillars{padding-top:clamp(64px,8vw,104px)}
-@media (max-width:1020px){
-  .hero-grid{grid-template-columns:1fr;gap:44px}
-  .hero-asym .hero-card{min-height:560px}
-  .hero-asym img.portrait{height:min(560px,72vh)}
-}
-@media (max-width:640px){
-  .hero-asym{padding-top:112px}
-  .hero-grid{display:flex;flex-direction:column;gap:34px}
-  .hero-copy{display:contents}
-  .hero-copy .eyebrow{order:1}.hero-copy h1{order:2}.hero-copy .lede{order:3}
-  .hero-copy .cta-row{order:4}.hero-copy .status-strip{order:5}
-  .hero-asym .hero-card{order:6}.hero-copy .hero-sub{order:7}.hero-copy .stat-chip{order:8}
-  .hero-asym h1{font-size:clamp(46px,13.5vw,58px)}
-  .hero-asym .cta-row{gap:16px}
-  .hero-sub{margin-top:36px;padding-top:28px}
-  .hero-copy .stat-chip{display:flex;width:100%}
-  .hero-asym .hero-card{min-height:520px;border-radius:36px 36px 36px 84px;margin-bottom:0;padding:0}
-  .hero-asym .portrait-wrap{padding-right:68px}
-  .hero-asym img.portrait{height:452px;max-width:96%}
-  .hero-asym .scrub{right:14px;height:56%}
-  .hero-asym .scrub-hud{left:16px;bottom:16px;min-width:0;padding:11px 16px}
-  .hero-asym .corner.bl{display:none}
-  .hero-asym .corner.tl{left:20px;top:20px}
-  .hero-asym .corner.tr{right:20px;top:20px}
-}
 </style>
 </head>
 <body>
@@ -799,54 +742,54 @@ section .sec-glow{position:absolute;pointer-events:none;width:min(820px,90vw);he
   <a href="#builds">Builds <span>03</span></a><a href="#journey">Journey <span>04</span></a>
   <a href="#faq">FAQ <span>05</span></a><a href="#contact">Contact <span>06</span></a><a href="#" id="menu-search">Search <span>⌘K</span></a>
 </nav>
-<header class="hero hero-asym" id="top">
+<header class="hero" id="top">
   <div class="glow" aria-hidden="true"></div>
-  <div class="hero-grid">
-    <div class="hero-copy">
-      <p class="eyebrow fade-seq">Vansh Babbar — Delhi, India</p>
-      <h1><span class="line"><span>I build</span></span><span class="line"><span>systems that</span></span><span class="line"><span>keep <em>working.</em></span></span></h1>
-      <p class="lede fade-seq d1">First-year BTech CSE (AI &amp; ML) student building AI assistants,
-        automation and premium websites — and shipping them, not just studying them.</p>
-      <div class="cta-row fade-seq d2">
-        <a class="btn magnetic" href="#builds">See the builds
-          <span class="disc"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v11M3.5 9 8 13.5 12.5 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        </a>
-        <span class="micro">SRM University · CSE (AI &amp; ML) · Semester 1</span>
-      </div>
-      <span class="status-strip fade-seq d2"><span class="dot-live" aria-hidden="true"></span><span>Semester break — building</span>
-        <span class="sep">/</span><span>Delhi <span id="status-clock">--:--</span> IST</span>
-        <span class="sep">/</span><span>7 builds live</span></span>
-      <div class="card-copy hero-sub fade-seq d2">
-        <p class="big">One student. A whole <em>system</em> behind him.</p>
-        <p>Research, design, code and deployment run as one pipeline — so every idea
-          that survives the week ends up live, with a link to prove it.</p>
-      </div>
-      <div class="stat-chip fade-seq d2" aria-label="Quick facts">
-        <div><div class="v" data-count="9" data-pad="2">09</div><div class="k">Builds indexed</div></div>
-        <div><div class="v" data-count="7" data-pad="2">07</div><div class="k">Live builds</div></div>
-        <div><div class="v">Sem 1</div><div class="k">BTech CSE AI&amp;ML</div></div>
-      </div>
+  <div class="wrap">
+    <p class="eyebrow center fade-seq">Vansh Babbar — Delhi, India</p>
+    <h1><span class="line"><span>I build</span></span><span class="line"><span>systems that</span></span><span class="line"><span>keep <em>working.</em></span></span></h1>
+    <p class="lede fade-seq d1">First-year BTech CSE (AI &amp; ML) student building AI assistants,
+      automation and premium websites — and shipping them, not just studying them.</p>
+    <div class="cta-row fade-seq d2">
+      <a class="btn magnetic" href="#builds">See the builds
+        <span class="disc"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v11M3.5 9 8 13.5 12.5 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </a>
+      <span class="micro">SRM University · CSE (AI &amp; ML) · Semester 1</span>
+      <span class="status-strip"><span class="dot-live" aria-hidden="true"></span><span>Semester break — building</span>
+      <span class="sep">/</span><span>Delhi <span id="status-clock">--:--</span> IST</span>
+      <span class="sep">/</span><span>7 builds live</span></span>
     </div>
+  </div>
     <div class="hero-card">
-      <div class="card-glow" aria-hidden="true"></div>
-      <span class="edge top" aria-hidden="true"></span>
-      <span class="edge left" aria-hidden="true"></span>
-      <span class="edge bottom" aria-hidden="true"></span>
-      <span class="edge right" aria-hidden="true"></span>
-      <div class="orb" id="hero-orb" aria-hidden="true"></div>
-      <span class="corner tl">28°59′ N, 77°01′ E</span>
-      <span class="corner tr">Est. 2026<br>Delhi</span>
-      <span class="corner bl">Halftone — never raw</span>
-      <div class="portrait-wrap" id="portrait-wrap"><img class="portrait" decoding="async" src="halftone-teal.png" alt="Teal halftone portrait of Vansh Babbar" width="760" height="936"><canvas id="halftone-canvas" aria-hidden="true"></canvas></div>
-      <div class="scrub" id="scrub" role="slider" tabindex="0" aria-label="Drag to scrub the operating loop"
-        aria-valuemin="0" aria-valuemax="100" aria-valuenow="88">
-        <div class="rail"></div><div class="rail-fill" id="scrub-fill"></div><div class="knob" id="scrub-knob"></div>
-      </div>
-      <div class="scrub-hud" aria-hidden="true">
-        <div class="k">Operating loop</div>
-        <div class="v" id="scrub-word">Ship <em>it live</em></div>
-        <div class="n" id="scrub-num">04 / 04 · drag the edge</div>
-      </div>
+    <div class="card-glow" aria-hidden="true"></div>
+    <span class="edge top" aria-hidden="true"></span>
+    <span class="edge left" aria-hidden="true"></span>
+    <span class="edge bottom" aria-hidden="true"></span>
+    <span class="edge right" aria-hidden="true"></span>
+    <div class="orb" id="hero-orb" aria-hidden="true"></div>
+    <div class="portrait-wrap" id="portrait-wrap"><img class="portrait" decoding="async" src="halftone-teal.png" alt="Teal halftone portrait of Vansh Babbar" width="760" height="936"><canvas id="halftone-canvas" aria-hidden="true"></canvas></div>
+    <span class="corner tl">28°59′ N, 77°01′ E</span>
+    <span class="corner tr">Est. 2026<br>Delhi</span>
+    <div class="card-copy">
+      <p class="big">One student.<br>A whole <em>system</em> behind him.</p>
+      <p>Research, design, code and deployment run as one pipeline — so every idea
+        that survives the week ends up live, with a link to prove it.</p>
+    </div>
+
+    <div class="scrub" id="scrub" role="slider" tabindex="0" aria-label="Drag to scrub the operating loop"
+      aria-valuemin="0" aria-valuemax="100" aria-valuenow="88">
+      <div class="rail"></div><div class="rail-fill" id="scrub-fill"></div><div class="knob" id="scrub-knob"></div>
+    </div>
+    <div class="card-bottom">
+    <div class="stat-chip" aria-label="Quick facts">
+      <div><div class="v" data-count="9" data-pad="2">09</div><div class="k">Builds indexed</div></div>
+      <div><div class="v" data-count="7" data-pad="2">07</div><div class="k">Live builds</div></div>
+      <div><div class="v">Sem 1</div><div class="k">BTech CSE AI&amp;ML</div></div>
+    </div>
+    <div class="scrub-hud" aria-hidden="true">
+      <div class="k">Operating loop</div>
+      <div class="v" id="scrub-word">Ship <em>it live</em></div>
+      <div class="n" id="scrub-num">04 / 04 · drag the edge</div>
+    </div>
     </div>
   </div>
 </header>
@@ -2386,10 +2329,10 @@ if(/[?&]test=1/.test(location.search)){
   function overlaps(a,b){return a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;}
   results.hud_below_face=rect('.scrub-hud').top>rect('img.portrait').top+rect('img.portrait').height*0.62;
   results.rail_not_on_portrait=!overlaps(rect('.scrub'),rect('img.portrait'));
-  var gridR=rect('.hero-grid'), paraR=rect('.hero-sub p:last-child'), chipR=rect('.stat-chip');
+  var gridR=rect('.hero-card'), paraR=rect('.card-copy p:last-child'), chipR=rect('.stat-chip');
   results.hero_para_not_clipped=paraR.bottom<=gridR.bottom+2&&paraR.top>=gridR.top-2;
   results.stat_chip_in_hero=chipR.bottom<=gridR.bottom+26&&chipR.top>=gridR.top-2;
-  results.asym_hero=!!document.querySelector('.hero-asym .hero-grid')&&rect('img.portrait').height>300;
+  results.centred_hero=!document.querySelector('.hero-asym')&&getComputedStyle(document.querySelector('.hero h1')).textAlign==='center'&&rect('img.portrait').height>300;
   results.portrait_visible=getComputedStyle(document.querySelector('img.portrait')).opacity==='1';
   var wmR=rect('.wordmark');
   results.wordmark_fully_in_page=wmR.height>60&&(wmR.bottom+window.scrollY)<=document.documentElement.scrollHeight+2;
@@ -2400,7 +2343,7 @@ if(/[?&]test=1/.test(location.search)){
   /* final round: descender clipping audit + palette discoverability */
   document.querySelectorAll('.reveal').forEach(function(e){e.classList.add('in');});
   var clipSels=['.sec-head h2','.pillar h3','.cell .v','.cell.center .big','.row .name',
-    '.giant .word','.year','.faq-q','.wordmark','.hero-sub .big','.jrow .t'];
+    '.giant .word','.year','.faq-q','.wordmark','.card-copy .big','.jrow .t'];
   var clipped=[];
   document.querySelectorAll(clipSels.join(',')).forEach(function(e){
     if(e.offsetParent===null)return;
