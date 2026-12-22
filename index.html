@@ -721,6 +721,31 @@ section .sec-glow{position:absolute;pointer-events:none;width:min(820px,90vw);he
 .mobile-menu a:last-child{border-bottom:none}
 .mobile-menu a span{font-family:var(--mono);font-size:11px;color:var(--accent);letter-spacing:.16em}
 
+
+/* ===== bugfix round (passes 83-85) ===== */
+/* 83: footer wordmark — gradient moves from parent to each letter.
+   background-clip:text on the parent + transformed inline-block letter
+   children corrupts painting in Chrome (letters overlap into a slab on
+   hover). Per-letter clip keeps VANSH readable at rest and on hover. */
+.wordmark.split{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:var(--ink)}
+.wordmark .wl{background:linear-gradient(180deg,#8fa39d 0%,#4b5f5a 55%,color-mix(in srgb,var(--accent) 62%,#16201d) 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.wordmark .wl:hover{transform:translateY(-.035em)}
+/* 84: journey year dot — it sat flush against the reveal clip-path edge
+   and was shaved. Give the year right breathing room, a fuller stop,
+   and a clip that never touches glyph ink. */
+.year{padding-right:.12em}
+.year .stop{font-size:.58em;margin-left:.03em}
+html.js .year.reveal.in{clip-path:inset(-4% -6% -4% -2%)}
+.giant .word{padding-right:.06em}
+/* 85: overlays — custom cursor above modal/palette; modal scrolls
+   internally (Lenis prevent + overscroll containment), page locked. */
+.cursor-dot,.cursor-ring{z-index:140}
+body.cursor-on .overlay,body.cursor-on .overlay a,body.cursor-on .overlay button{cursor:none}
+body.cursor-on .overlay input{cursor:text}
+.overlay{overscroll-behavior:contain}
+.case{overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.palette .pal-list{overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
 </style>
 </head>
 <body>
@@ -1089,7 +1114,7 @@ section .sec-glow{position:absolute;pointer-events:none;width:min(820px,90vw);he
   <a href="#faq" data-ch="faq"><i></i><span>06 FAQ</span></a>
 </nav>
 <div class="cursor-pill" id="cursor-pill" aria-hidden="true">View</div>
-<div class="hover-preview" id="hover-preview" aria-hidden="true"><img class="hp-img" id="hp-img" alt="" loading="lazy">
+<div class="hover-preview" id="hover-preview" aria-hidden="true"><img class="hp-img" id="hp-img" alt="" loading="lazy" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
   <div class="hp-bar"></div><div class="hp-body">
     <div class="hp-k" id="hp-k"></div><div class="hp-t" id="hp-t"></div><p class="hp-d" id="hp-d"></p>
   </div>
@@ -1097,12 +1122,12 @@ section .sec-glow{position:absolute;pointer-events:none;width:min(820px,90vw);he
 <div class="overlay" id="palette-overlay" role="dialog" aria-modal="true" aria-label="Command palette">
   <div class="palette">
     <input id="palette-input" type="text" placeholder="Jump to a section, build or action…" autocomplete="off" aria-label="Command search">
-    <div class="pal-list" id="palette-list" role="listbox"></div>
+    <div class="pal-list" id="palette-list" role="listbox" data-lenis-prevent></div>
     <div class="pal-foot"><span>↑↓ Navigate</span><span>↵ Open</span><span>Esc Close</span></div>
   </div>
 </div>
 <div class="overlay case-overlay" id="case-overlay" role="dialog" aria-modal="true" aria-label="Build case study">
-  <article class="case" id="case-card"><img class="case-img" id="case-img" alt="" loading="lazy">
+  <article class="case" id="case-card" data-lenis-prevent tabindex="-1"><img class="case-img" id="case-img" alt="" loading="lazy" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
     <button class="icon-btn case-close" id="case-close" aria-label="Close case study">✕</button>
     <p class="case-k" id="case-k"></p>
     <h3 id="case-title"></h3>
@@ -1128,7 +1153,7 @@ section .sec-glow{position:absolute;pointer-events:none;width:min(820px,90vw);he
 <div class="overlay" id="keys-overlay" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
   <div class="palette"><div style="padding:22px 24px 6px"><p class="eyebrow">Keyboard</p>
   <h3 style="font-size:30px;letter-spacing:-.025em;margin-top:10px">Shortcuts, <em style="font-family:var(--serif);font-style:italic;font-weight:400">quietly.</em></h3></div>
-  <div class="keys-grid">
+  <div class="keys-grid" data-lenis-prevent>
     <div class="kr"><span class="kd">Search and jump anywhere</span><span class="kk">Ctrl K</span></div>
     <div class="kr"><span class="kd">This panel</span><span class="kk">?</span></div>
     <div class="kr"><span class="kd">Next / previous build story</span><span class="kk">← →</span></div>
@@ -1192,7 +1217,7 @@ var scrub=document.getElementById('scrub');
 var LOOP=[['Build','the thing'],['Automate','the rest'],['Learn','in public'],['Ship','it live']];
 var scrubVal=88, scrubTarget=88, scrubDrag=false, scrubRaf=null;
 function renderScrub(){
-  var v=scrubVal;
+  var v=Math.max(0,Math.min(100,scrubVal));
   document.getElementById('scrub-fill').style.height=v+'%';
   document.getElementById('scrub-knob').style.bottom='calc('+v+'% - 9px)';
   var i=Math.min(3,Math.floor(v/25));
@@ -1204,8 +1229,9 @@ function renderScrub(){
 }
 var scrubVel=0;
 function scrubLoop(){
-  var stiff=scrubDrag?0.32:0.14, damp=scrubDrag?0.62:0.78;
+  var stiff=scrubDrag?0.32:0.2, damp=scrubDrag?0.62:0.65;
   scrubVel+=(scrubTarget-scrubVal)*stiff; scrubVel*=damp; scrubVal+=scrubVel;
+  if(scrubVal<0){scrubVal=0;scrubVel=0;} if(scrubVal>100){scrubVal=100;scrubVel=0;}
   if(Math.abs(scrubTarget-scrubVal)<0.05&&Math.abs(scrubVel)<0.05){
     scrubVal=scrubTarget;scrubVel=0;renderScrub();scrubRaf=null;return;}
   renderScrub(); scrubRaf=requestAnimationFrame(scrubLoop);
@@ -1666,7 +1692,7 @@ ACTIONS.push(
     toast(off?'Motion off':'Motion on');
     if(!off)marquee();
   }},
- {k:'Action',label:'Back to top',hint:'↑',run:function(){window.scrollTo({top:0,behavior:reduced?'auto':'smooth'});}}
+ {k:'Action',label:'Back to top',hint:'↑',run:function(){smoothTo(0);}}
 );
 var palOverlay=document.getElementById('palette-overlay'),
     palInput=document.getElementById('palette-input'),
@@ -1728,6 +1754,21 @@ document.addEventListener('keydown',function(e){
     if(palOverlay.classList.contains('open'))closePalette();
     else if(caseOverlay.classList.contains('open'))closeCase();
   }
+  if(e.key==='Tab'){
+    var openOv=palOverlay.classList.contains('open')?palOverlay:
+      (document.getElementById('keys-overlay').classList.contains('open')?
+        document.getElementById('keys-overlay'):null);
+    if(openOv){
+      var ff=openOv.querySelectorAll('button,a[href],input');
+      var ll=Array.prototype.filter.call(ff,function(el){return el.offsetParent!==null;});
+      if(ll.length){
+        var f0=ll[0],l0=ll[ll.length-1];
+        if(e.shiftKey&&document.activeElement===f0){e.preventDefault();l0.focus();}
+        else if(!e.shiftKey&&document.activeElement===l0){e.preventDefault();f0.focus();}
+        else if(ll.indexOf(document.activeElement)===-1){e.preventDefault();f0.focus();}
+      }
+    }
+  }
   if(caseOverlay.classList.contains('open')){
     if(e.key==='ArrowRight')renderCase(caseIndex+1);
     if(e.key==='ArrowLeft')renderCase(caseIndex-1);
@@ -1787,7 +1828,7 @@ var hoverOK=window.matchMedia('(hover:hover)').matches;
 var lenis=null;
 function initLenis(){if(reduced||typeof Lenis==='undefined'||lenis)return;
   try{
-    lenis=new Lenis({lerp:0.09,wheelMultiplier:1,smoothWheel:true});
+    lenis=new Lenis({lerp:0.09,wheelMultiplier:1,smoothWheel:true,prevent:function(node){return !!(node.closest&&node.closest('.overlay'));}});
     function lenisRaf(t){lenis.raf(t);requestAnimationFrame(lenisRaf);}
     requestAnimationFrame(lenisRaf);
     window.__lenis=lenis;
@@ -1960,6 +2001,7 @@ toTop.addEventListener('click',function(){smoothTo(0);});
 (function(){
   var wmEl=document.querySelector('.wordmark');
   if(wmEl&&!wmEl.querySelector('.wl')){
+    wmEl.classList.add('split');
     wmEl.innerHTML=wmEl.textContent.trim().split('').map(function(ch){
       return '<span class="wl">'+ch+'</span>';}).join('');
     if(hoverOK&&!reduced){
@@ -1968,7 +2010,7 @@ toTop.addEventListener('click',function(){smoothTo(0);});
         l.addEventListener('pointerenter',function(){
           letters.forEach(function(o,j){
             var d=Math.abs(j-i);
-            o.style.transform='translateY('+(-0.07*Math.max(0,1-d*0.32))+'em)';
+            o.style.transform='translateY('+(-0.04*Math.max(0,1-d*0.32))+'em)';
             o.style.transitionDelay=(d*28)+'ms';
           });
         });
@@ -2389,6 +2431,51 @@ if(/[?&]test=1/.test(location.search)){
   results.mobile_menu=!!document.getElementById('mobile-menu');
   results.contact_last=document.getElementById('contact').compareDocumentPosition(
     document.getElementById('faq'))&Node.DOCUMENT_POSITION_PRECEDING?true:false;
+  /* bugfix round checks */
+  results.cursor_above_modal=(function(){
+    var cz=parseInt(getComputedStyle(document.getElementById('cursor-dot')).zIndex,10);
+    var oz=parseInt(getComputedStyle(document.getElementById('case-overlay')).zIndex,10);
+    var rz=parseInt(getComputedStyle(document.getElementById('cursor-ring')).zIndex,10);
+    return cz>oz&&rz>oz;})();
+  results.modal_scrolls=(function(){
+    window.__openCase(0);
+    var c=document.getElementById('case-card');
+    var canScroll=c.scrollHeight>c.clientHeight+10;
+    c.scrollTop=c.scrollHeight;
+    var reached=c.scrollTop>10&&
+      c.querySelector('.case-actions').getBoundingClientRect().bottom<=
+        c.getBoundingClientRect().bottom+40;
+    var locked=document.body.classList.contains('locked');
+    var prevented=c.hasAttribute('data-lenis-prevent');
+    window.__closeCase();
+    return canScroll&&reached&&locked&&prevented&&
+      !document.body.classList.contains('locked');})();
+  results.year_dot_visible=(function(){
+    var y=document.querySelector('.year'),stop=y.querySelector('.stop');
+    var yr=y.getBoundingClientRect(),sr=stop.getBoundingClientRect();
+    return sr.width>4&&sr.right<yr.right-2&&sr.bottom<=yr.bottom+2&&
+      y.scrollWidth<=y.clientWidth+2;})();
+  results.wordmark_hover_safe=(function(){
+    var wmEl2=document.querySelector('.wordmark');
+    var letters=wmEl2.querySelectorAll('.wl');
+    if(letters.length!==5||!wmEl2.classList.contains('split'))return false;
+    if(getComputedStyle(wmEl2).webkitBackgroundClip==='text')return false;
+    letters[2].dispatchEvent(new PointerEvent('pointerenter',{bubbles:false}));
+    var rects=[].map.call(letters,function(l){return l.getBoundingClientRect();});
+    var noOverlap=true;
+    for(var i=1;i<rects.length;i++)
+      if(rects[i].left<rects[i-1].right-40)noOverlap=false;
+    wmEl2.dispatchEvent(new PointerEvent('pointerleave',{bubbles:false}));
+    return noOverlap;})();
+
+  results.scrub_value_clamped=(function(){
+    window.__scrubTo(100,true);
+    var hi=+document.getElementById('scrub').getAttribute('aria-valuenow');
+    window.__scrubTo(0,true);
+    var lo=+document.getElementById('scrub').getAttribute('aria-valuenow');
+    window.__scrubTo(88,true);
+    return hi<=100&&lo>=0;})();
+
   results.pass=Object.keys(results).every(function(k){
     return k==='build_rows'?results[k]===9:k==='pillars'?results[k]===4:
            k==='tap_highlight'?/rgba\(0, 0, 0, 0\)|transparent/.test(results[k]):results[k]===true;
