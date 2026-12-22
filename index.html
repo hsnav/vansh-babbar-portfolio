@@ -578,8 +578,6 @@ html.lenis,html.lenis body{height:auto}
   transition:opacity .35s ease;pointer-events:none;z-index:2}
 .portrait-wrap.canvas-on img.portrait{opacity:1} /* pass 82: PNG base always visible, canvas = cursor glow only */
 .portrait-wrap.canvas-on #halftone-canvas{opacity:1}
-.portrait-wrap.effect-on img.portrait{filter:brightness(1.07) saturate(1.10)
-  drop-shadow(0 0 26px rgba(45,212,191,.18)) drop-shadow(0 30px 60px rgba(0,0,0,.55))}
 @media (max-width:640px){.portrait-wrap{grid-column:1;grid-row:2}.portrait-wrap img.portrait{height:360px}}
 /* filter chips */
 .filter-row{display:flex;gap:9px;flex-wrap:wrap;margin:-18px 0 34px}
@@ -1432,24 +1430,64 @@ if('IntersectionObserver' in window&&document.querySelector('.marquee')){
     .observe(document.querySelector('.marquee'));
 }
 
-/* FAQ accordion */
+/* FAQ accordion — pass 93: an open item closes itself when the user
+   scrolls away from it (either direction), but never fights reading:
+   small scroll adjustments while the item is in view keep it open. */
+var faqOpenItem=null,faqSeen=false,faqBaseY=0;
+function closeFaqItem(item){
+  if(!item)return;
+  var a=item.querySelector('.faq-a'),q=item.querySelector('.faq-q');
+  var r=item.getBoundingClientRect(),h=a.getBoundingClientRect().height;
+  var above=r.bottom<0;
+  item.classList.remove('open');
+  q.setAttribute('aria-expanded','false');
+  if(above&&h>0){
+    /* Item already scrolled past: close instantly and shift the scroll
+       position by the removed height so content below does not jump. */
+    a.style.transition='none';a.style.maxHeight='0px';
+    void a.offsetHeight;
+    var y=Math.max(0,window.scrollY-h);
+    if(window.__lenis)window.__lenis.scrollTo(y,{immediate:true,force:true});
+    else window.scrollTo(0,y);
+    requestAnimationFrame(function(){a.style.transition='';});
+  }else{
+    a.style.maxHeight='0px';
+  }
+  if(faqOpenItem===item){faqOpenItem=null;faqSeen=false;}
+}
+function faqScrollCheck(){
+  if(!faqOpenItem)return;
+  var r=faqOpenItem.getBoundingClientRect();
+  if(r.bottom<0){closeFaqItem(faqOpenItem);return;} /* scrolled past it */
+  var inView=r.top<window.innerHeight&&r.bottom>0;
+  if(inView&&!faqSeen){faqSeen=true;faqBaseY=window.scrollY;return;}
+  if(faqSeen&&Math.abs(window.scrollY-faqBaseY)>
+      Math.max(320,window.innerHeight*0.45))
+    closeFaqItem(faqOpenItem);
+}
+window.addEventListener('scroll',faqScrollCheck,{passive:true});
+window.addEventListener('resize',faqScrollCheck,{passive:true});
 document.querySelectorAll('.faq-item').forEach(function(item){
   var q=item.querySelector('.faq-q'), a=item.querySelector('.faq-a');
-  q.addEventListener('click',function(){
+  q.addEventListener('click',function(e){
     var open=item.classList.contains('open');
     document.querySelectorAll('.faq-item.open').forEach(function(o){
-      o.classList.remove('open');
-      o.querySelector('.faq-a').style.maxHeight='0px';
-      o.querySelector('.faq-q').setAttribute('aria-expanded','false');
+      if(o!==item)closeFaqItem(o);
     });
-    if(!open){
-      item.classList.add('open');
-      a.style.maxHeight=a.scrollHeight+'px';
-      q.setAttribute('aria-expanded','true');
-    }
+    if(open){closeFaqItem(item);return;}
+    item.classList.add('open');
+    a.style.maxHeight=a.scrollHeight+'px';
+    q.setAttribute('aria-expanded','true');
+    faqOpenItem=item;
+    /* A real user click means they are looking at it: arm from here.
+       The synthetic default-open click on load stays unarmed until the
+       item first scrolls into view (faqScrollCheck), so scrolling down
+       the page toward the FAQ never closes it before it is seen. */
+    faqSeen=!!e.isTrusted;
+    faqBaseY=window.scrollY;
   });
 });
-
+window.__faqScrollCheck=faqScrollCheck;
 
 /* journey year parallax */
 var yearEl=document.querySelector('.year');
@@ -1966,29 +2004,30 @@ new MutationObserver(function(){
   if(document.body.classList.contains('locked'))lenis.stop();else lenis.start();
 }).observe(document.body,{attributes:true,attributeFilter:['class']});
 
-/* 57 + 90 — interactive halftone portrait.
-   Pass 90 strengthens the old faint glow: a wide teal bloom, visibly
-   enlarged/brightened dots, outward + tangential spring displacement,
-   and PNG/canvas moving together as one parallax layer. The crisp PNG
-   remains the rest state, so the face is never replaced or covered. */
+/* 57 — interactive halftone portrait, restored to the original subtle
+   effect in pass 92 (Vansh: the pass-90 strengthening looked worse).
+   110px radius, faint low-alpha dots drawn only near the cursor, gentle
+   outward spring displacement, no bloom/halo/swirl/tilt, touch excluded.
+   The enhanced PNG base stays fully visible at all times (pass 75/82),
+   so the face is clear at rest and the canvas is only a faint glow. */
 (function(){
   var wrap=document.getElementById('portrait-wrap'), cv=document.getElementById('halftone-canvas');
   if(!wrap||!cv||reduced)return;
   var img=wrap.querySelector('img.portrait');
-  var state={ready:false,active:false,strength:0,targetStrength:0,radius:0,
+  var state={ready:false,active:false,strength:0,targetStrength:0,radius:110,
     affected:0,maxDisplacement:0,dots:0,pointerType:null};
   window.__portraitEffect=state;
   function init(){
     var W=wrap.clientWidth,H=wrap.clientHeight;
     if(W<80||H<80)return;
     var dpr=Math.min(2,window.devicePixelRatio||1);
-    var PAD=W<360?48:72;
-    cv.style.left=(-PAD)+'px';cv.style.top=(-PAD)+'px';
-    cv.style.width=(W+PAD*2)+'px';cv.style.height=(H+PAD*2)+'px';
-    cv.width=Math.round((W+PAD*2)*dpr); cv.height=Math.round((H+PAD*2)*dpr);
-    var ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,PAD*dpr,PAD*dpr);
-    /* Sample the same contained rectangle the PNG occupies. */
-    var cols=Math.max(72,Math.min(118,Math.round(W/4.4)));
+    cv.style.left='0px';cv.style.top='0px';
+    cv.style.width=W+'px';cv.style.height=H+'px';
+    cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+    var ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+    /* Sample the same contained rectangle the PNG occupies (64-110 cols,
+       as settled in pass 75 for a clear rest-state likeness). */
+    var cols=Math.max(64,Math.min(110,Math.round(W/4.4)));
     var rows=Math.round(cols*H/W);
     var off=document.createElement('canvas'); off.width=cols; off.height=rows;
     var octx=off.getContext('2d');
@@ -2008,41 +2047,23 @@ new MutationObserver(function(){
     }
     if(dots.length<200)return;
 
-    var mx=W/2,my=H*0.38,tx=mx,ty=my,raf=null;state.visible=true;state.width=W;state.height=H;
-    var tiltX=0,tiltY=0,moveX=0,moveY=0;
+    var mx=W/2,my=H*0.38,tx=mx,ty=my,raf=null;
+    state.visible=true;state.width=W;state.height=H;
     state.ready=true;state.dots=dots.length;
     window.__halftoneDots=dots.length;
+    var R=110; state.radius=R;
 
-    function currentRadius(){
-      var base=Math.max(175,Math.min(255,W*0.46));
-      return state.pointerType==='touch'?base*0.72:base;
-    }
     function draw(){
       raf=null;
-      state.strength+=(state.targetStrength-state.strength)*0.14;
+      state.strength+=(state.targetStrength-state.strength)*0.12;
       if(Math.abs(state.targetStrength-state.strength)<0.003)
         state.strength=state.targetStrength;
-      mx+=(tx-mx)*0.22; my+=(ty-my)*0.22;
-      var R=currentRadius(); state.radius=R;
-      var touchScale=state.pointerType==='touch'?0.72:1;
-      var strength=state.strength*touchScale;
+      mx+=(tx-mx)*0.18; my+=(ty-my)*0.18;
+      var strength=state.strength;
       state.active=strength>0.04;
-      wrap.classList.toggle('effect-on',state.active);
-      ctx.clearRect(-PAD,-PAD,W+PAD*2,H+PAD*2);
+      ctx.clearRect(0,0,W,H);
       state.affected=0;state.maxDisplacement=0;
       var settled=true;
-
-      if(strength>0.01){
-        /* Large soft bloom first; dot halos/cores are drawn over it. */
-        var bloom=ctx.createRadialGradient(mx,my,0,mx,my,R*1.18);
-        bloom.addColorStop(0,'rgba(153,246,228,'+(0.12*strength).toFixed(3)+')');
-        bloom.addColorStop(0.32,'rgba(45,212,191,'+(0.085*strength).toFixed(3)+')');
-        bloom.addColorStop(0.68,'rgba(45,212,191,'+(0.045*strength).toFixed(3)+')');
-        bloom.addColorStop(1,'rgba(45,212,191,0)');
-        ctx.fillStyle=bloom;
-        ctx.beginPath();ctx.arc(mx,my,R*1.18,0,6.2832);ctx.fill();
-      }
-
       for(var j=0;j<dots.length;j++){
         var d=dots[j],ddx=d.ox-mx,ddy=d.oy-my;
         var dist2=ddx*ddx+ddy*ddy;
@@ -2050,15 +2071,10 @@ new MutationObserver(function(){
         if(strength>0.01&&dist2<R*R){
           var dist=Math.sqrt(dist2)||0.001;
           var q=1-dist/R;
-          f=q*q*(3-2*q)*strength; /* smoothstep falloff */
+          f=q*q*strength;
           var ux=ddx/dist,uy=ddy/dist;
-          /* Gentle magnetic pull + tangential swirl: energy gathers at the
-             cursor instead of blowing a pale hole through the face. */
-          var push=f*(state.pointerType==='touch'?-5:-8);
-          var swirl=f*(state.pointerType==='touch'?4:6);
-          var targetX=d.ox+ux*push-uy*swirl;
-          var targetY=d.oy+uy*push+ux*swirl;
-          d.vx+=(targetX-d.x)*0.18;d.vy+=(targetY-d.y)*0.18;
+          d.vx+=(d.ox+ux*f*6-d.x)*0.16;
+          d.vy+=(d.oy+uy*f*6-d.y)*0.16;
           state.affected++;
         }else{
           d.vx+=(d.ox-d.x)*0.16;d.vy+=(d.oy-d.y)*0.16;
@@ -2067,68 +2083,31 @@ new MutationObserver(function(){
         var displacement=Math.hypot(d.x-d.ox,d.y-d.oy);
         if(displacement>state.maxDisplacement)state.maxDisplacement=displacement;
         if(displacement>0.08||Math.abs(d.vx)>0.02||Math.abs(d.vy)>0.02)settled=false;
-        if(f<0.012)continue;
-
-        /* Halo makes the interaction unmistakable without hiding the face. */
+        if(f<0.03)continue; /* only dots near the cursor, faintly */
         ctx.beginPath();
-        ctx.arc(d.x,d.y,d.r*(1.7+f*1.5),0,6.2832);
-        ctx.fillStyle='rgba(45,212,191,'+Math.min(0.12,f*(0.06+d.v*0.09)).toFixed(3)+')';
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(d.x,d.y,d.r*(1.12+f*0.85),0,6.2832);
-        ctx.fillStyle=f>0.55?
-          'rgba(204,251,241,'+Math.min(0.82,0.22+f*0.48).toFixed(3)+')':
-          'rgba(94,234,212,'+Math.min(0.78,0.16+f*(0.34+d.v*0.30)).toFixed(3)+')';
+        ctx.arc(d.x,d.y,d.r*(1+f*0.35),0,6.2832);
+        ctx.fillStyle='rgba(94,234,212,'+
+          Math.min(0.35,0.05+f*(0.12+d.v*0.12)).toFixed(3)+')';
         ctx.fill();
       }
-
-      /* One shared transform keeps PNG and canvas perfectly registered. */
-      var nx=clampNum(mx/W-0.5,-0.5,0.5),ny=clampNum(my/H-0.5,-0.5,0.5);
-      var targetTiltY=nx*5.2*strength,targetTiltX=-ny*4.2*strength;
-      var targetMoveX=nx*-13*strength,targetMoveY=ny*-9*strength;
-      tiltX+=(targetTiltX-tiltX)*0.12;tiltY+=(targetTiltY-tiltY)*0.12;
-      moveX+=(targetMoveX-moveX)*0.12;moveY+=(targetMoveY-moveY)*0.12;
-      if(strength>0.01||Math.abs(tiltX)>0.02||Math.abs(tiltY)>0.02||
-         Math.abs(moveX)>0.05||Math.abs(moveY)>0.05){
-        wrap.style.transform='perspective(900px) translate3d('+moveX.toFixed(2)+'px,'+
-          moveY.toFixed(2)+'px,0) rotateX('+tiltX.toFixed(2)+'deg) rotateY('+
-          tiltY.toFixed(2)+'deg)';
-      }else{
-        wrap.style.transform='';
-      }
-
       if(state.visible&&(state.targetStrength>0||state.strength>0.003||!settled||
          Math.abs(tx-mx)>0.4||Math.abs(ty-my)>0.4))
         raf=requestAnimationFrame(draw);
       else{
-        state.active=false;wrap.classList.remove('effect-on');
-        if(state.strength===0){ctx.clearRect(-PAD,-PAD,W+PAD*2,H+PAD*2);wrap.style.transform='';}
+        state.active=false;
+        if(state.strength===0)ctx.clearRect(0,0,W,H);
       }
     }
     function start(){if(!raf&&state.visible)raf=requestAnimationFrame(draw);}
     function stop(){if(raf){cancelAnimationFrame(raf);raf=null;}}
-    var releaseTimer=null;
-    function setPointer(clientX,clientY,pointerType,immediate){
+    function setPointer(clientX,clientY,pointerType){
       var r=wrap.getBoundingClientRect();
       tx=clientX-r.left;ty=clientY-r.top;
-      if(immediate){mx=tx;my=ty;}
       state.pointerType=pointerType||'mouse';
-      if(releaseTimer){clearTimeout(releaseTimer);releaseTimer=null;}
-      /* Touch scrolling cancels pointer events quickly; begin visibly,
-         then let the gentler touch bloom linger briefly instead of
-         vanishing before it can be seen. Page scroll is never blocked. */
-      if(state.pointerType==='touch')state.strength=Math.max(state.strength,0.62);
       state.targetStrength=1;
       start();
     }
-    function release(delay){
-      if(delay){
-        if(releaseTimer)clearTimeout(releaseTimer);
-        releaseTimer=setTimeout(function(){releaseTimer=null;release();},delay);
-        return;
-      }
-      state.targetStrength=0;start();
-    }
+    function release(){state.targetStrength=0;start();}
     state.setPointer=setPointer;
     state.release=release;
     /* Deterministic one-frame advance for the self-test/screenshot harness. */
@@ -2143,22 +2122,12 @@ new MutationObserver(function(){
       wrap.dataset.effectBound='1';
       new IntersectionObserver(function(es){
         state.visible=es[0].isIntersecting;
-        if(state.visible&&state.setPointer)state.targetStrength=state.targetStrength;
         if(!state.visible){state.targetStrength=0;if(state.stopEffect)state.stopEffect();}
       }).observe(wrap);
       heroCard.addEventListener('pointermove',function(e){
-        if(e.pointerType==='touch'&&e.buttons===0)return;
-        if(state.setPointer)state.setPointer(e.clientX,e.clientY,e.pointerType,false);
+        if(e.pointerType==='touch')return; /* original effect: mouse/pen only */
+        if(state.setPointer)state.setPointer(e.clientX,e.clientY,e.pointerType);
       },{passive:true});
-      heroCard.addEventListener('pointerdown',function(e){
-        if(e.pointerType==='touch'&&state.setPointer)
-          state.setPointer(e.clientX,e.clientY,e.pointerType,true);
-      },{passive:true});
-      ['pointerup','pointercancel'].forEach(function(ev){
-        heroCard.addEventListener(ev,function(e){
-          if(e.pointerType==='touch'&&state.release)state.release(900);
-        },{passive:true});
-      });
       heroCard.addEventListener('pointerleave',function(){
         if(state.release)state.release();
       });
@@ -2765,16 +2734,38 @@ if(/[?&]test=1/.test(location.search)){
     var pe=window.__portraitEffect;
     var wrapEl=document.getElementById('portrait-wrap');
     if(!pe||!pe.ready||!wrapEl)return false;
+    var imgEl=wrapEl.querySelector('img.portrait');
+    var restOk=pe.strength===0&&getComputedStyle(imgEl).opacity==='1'&&
+      !wrapEl.classList.contains('effect-on');
     var r=wrapEl.getBoundingClientRect();
     heroCard.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,
       clientX:r.left+r.width*0.52,clientY:r.top+r.height*0.34,
-      pointerType:hoverOK?'mouse':'touch',buttons:1}));
+      pointerType:'mouse',buttons:0}));
     pe.flush();
-    var ok=pe.active&&pe.strength>0.75&&pe.radius>=120&&pe.affected>250&&
-      pe.maxDisplacement>5&&wrapEl.classList.contains('effect-on')&&
-      getComputedStyle(wrapEl.querySelector('img.portrait')).opacity==='1';
+    var ok=restOk&&pe.active&&pe.strength>0.75&&pe.radius===110&&
+      pe.affected>50&&pe.maxDisplacement>1&&pe.maxDisplacement<=8&&
+      !wrapEl.classList.contains('effect-on')&&
+      getComputedStyle(imgEl).opacity==='1';
     pe.release();
     return ok;
+  })();
+  results.faq_autoclose_on_scroll=(function(){
+    var item=document.querySelectorAll('.faq-item')[1];
+    var q=item.querySelector('.faq-q');
+    if(!item.classList.contains('open'))q.click();
+    var target=item.getBoundingClientRect().top+window.scrollY-
+      window.innerHeight/2;
+    window.scrollTo({top:target,behavior:'instant'});
+    window.dispatchEvent(new Event('scroll')); /* seen: baseline set here */
+    window.scrollTo({top:target+100,behavior:'instant'});
+    window.dispatchEvent(new Event('scroll'));
+    var staysOpen=item.classList.contains('open')&&
+      q.getAttribute('aria-expanded')==='true';
+    window.scrollTo({top:target+100+window.innerHeight,behavior:'instant'});
+    window.dispatchEvent(new Event('scroll'));
+    var closed=!item.classList.contains('open')&&
+      q.getAttribute('aria-expanded')==='false';
+    return staysOpen&&closed;
   })();
 
   results.pass=Object.keys(results).every(function(k){
